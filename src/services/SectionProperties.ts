@@ -2,6 +2,19 @@ import { CLTLayupType } from '../models/CLTLayupType';
 import { SectionProperty } from '../models/PanelPropertiesType';
 import { GRADE_TABLE, EXTERNAL_REF } from '../utils/constants';
 
+/**
+ * Computes shared section properties for all 7 layer slots (T1-T7).
+ *
+ * Translates Excel range Z40:AF46.
+ * See docs/technical-documentation.md §6 for full formula documentation.
+ *
+ * Excel cell references:
+ *   AA(40+i) = IF(D9>=i, F9, 0)           → thickness t_i       (§6.1)
+ *   AB(40+i) = SUM(AA:AA46)+AA/2           → centroid y_i        (§6.2)
+ *   AD(40+i) = VLOOKUP(grade, E)           → modulus E_i,XX      (§6.4)
+ *   AE(40+i) = ROUND(ABS(AB-CH53/89), 3)   → distance h_i        (§6.5)
+ *   AF(40+i) = VLOOKUP(grade, G or G_90)   → shear modulus G_i   (§6.6)
+ */
 export class SectionProperties {
   static MAX_SLOTS = 7;
 

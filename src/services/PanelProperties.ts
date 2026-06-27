@@ -5,6 +5,16 @@ import { SectionProperties } from './SectionProperties';
 import { ShearAnalogyCalculator } from './ShearAnalogyCalculator';
 import { GammaCalculator } from './GammaCalculator';
 
+/**
+ * Orchestrates the full CLT panel calculation pipeline.
+ *
+ * 1. Validates input via LayupValidator
+ * 2. Computes shared section properties via SectionProperties
+ * 3. Runs both Shear Analogy and Gamma methods (both always compute)
+ * 4. Selects the active result based on user's method choice
+ *
+ * See docs/technical-documentation.md §11.4 for architecture details.
+ */
 export class PanelProperties {
   private validator = new LayupValidator();
 

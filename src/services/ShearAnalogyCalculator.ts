@@ -6,19 +6,21 @@ export interface ShearAnalogyResult {
   totalEIeff: number;
 }
 
+/**
+ * Implements the Shear Analogy method (proHolz Vol1 §4.1.3).
+ *
+ * Translates Excel range Z52:AF59.
+ * See docs/technical-documentation.md §7 for full formula documentation.
+ *
+ * Per-layer stiffness (Z52:AF58):
+ *   AA(52+i) = beff * t_i^3 / 12                → local inertia     (§7.1)
+ *   AC(52+i) = t_i * beff * h_i^2               → Steiner term      (§7.2)
+ *   AE(52+i) = E_i                               → modulus           (§7.3)
+ *   AF(52+i) = (AA+AC) * AE                      → EI per layer      (§7.3)
+ *
+ * Total (AF59): AA15 is empty → SUM(AF52:AF58)   → §7.4, §12.2
+ */
 export class ShearAnalogyCalculator {
-  /**
-   * Translates Excel range Z52:AF58 for bending stiffness per layer.
-   *
-   * Cell formulas translated:
-   *   AA(52+i) = beff * AA(40+i)^3 / 12       (localInertia)
-   *   AC(52+i) = AA(40+i) * beff * AE(40+i)^2 (steinerTerm)
-   *   AE(52+i) = AD(40+i)                      (modulusE)
-   *   AF(52+i) = (AA+AC) * AE                  (eiEffective)
-   *
-   * Total: AF59 = IF(AA15=1, ..., SUM(AF48:AF58))
-   *   AA15 is an empty cell → evaluates to 0 → SUM(AF52..AF58)
-   */
   static calc(layup: CLTLayupType, sectionProps: SectionProperty[]): ShearAnalogyResult {
     const stiffness: ShearAnalogyStiffness[] = [];
     const { effectiveWidth: beff } = layup;

@@ -6,25 +6,28 @@ export interface GammaResult {
   totalEIeff: number;
 }
 
+/**
+ * Implements the Gamma method (proHolz Vol1 §4.2).
+ *
+ * Translates Excel range Z67:AM79.
+ * See docs/technical-documentation.md §8 for full formula documentation.
+ *
+ * Gamma method only valid for 3 or 5 layers (§8.2).
+ * Maps 5 rows (T1-T5) to effective layers and interfaces:
+ *   T1  → d1   (effective longitudinal layer 1)
+ *   T2  → d1,2 (interface / transverse layer between d1 and d2)
+ *   T3  → d2   (effective transverse/middle layer)
+ *   T4  → d2,3 (interface / transverse layer between d2 and d3)
+ *   T5  → d3   (effective longitudinal layer 3)
+ *
+ * Critical dependency order (Excel evaluates forward references):
+ *   1. a2 (AJ76) computed first — no dependency on a1 or a3 (§8.5.1)
+ *   2. a1 (AJ74) = (t1/2 + t2 + t3/2) - a2                   (§8.5.2)
+ *   3. a3 (AJ78) = (t3/2 + t4 + t5/2) + a2                   (§8.5.3)
+ *
+ * Per proHolz Vol1 Section 4.2.
+ */
 export class GammaCalculator {
-  /**
-   * Translates Excel range Z74:AM78 for Gamma method.
-   *
-   * Gamma method only valid for 3 or 5 layers.
-   * Maps 5 rows (T1-T5) to effective layers and interfaces:
-   *   T1  → d1  (effective longitudinal layer 1)
-   *   T2  → d1,2 (interface / transverse layer between d1 and d2)
-   *   T3  → d2  (effective transverse/middle layer)
-   *   T4  → d2,3 (interface / transverse layer between d2 and d3)
-   *   T5  → d3  (effective longitudinal layer 3)
-   *
-   * Critical dependency order (Excel evaluates forward references):
-   *   1. a2 (AJ76) computed first — no dependency on a1 or a3
-   *   2. a1 (AJ74) = (t1/2 + t2 + t3/2) - a2
-   *   3. a3 (AJ78) = (t3/2 + t4 + t5/2) + a2
-   *
-   * Per proHolz Vol1 Section 4.2.
-   */
   static calc(layup: CLTLayupType, sectionProps: SectionProperty[]): GammaResult {
     const { effectiveWidth: beff } = layup;
     const totalLayers = layup.layers.length;
@@ -257,8 +260,10 @@ export class GammaCalculator {
     if (ratioBD === '-' || shearModulusGR === '-') return '-';
     if (modulusE === 0 || thickness === 0) return '-';
 
-    // NOTE: Original Excel uses AA70 (5000 = Lref) for d1,
-    // but AA74 (1100 = E of T1) for d3. Preserved exactly.
+    // NOTE: See docs/technical-documentation.md §12.4.
+    // Original Excel uses AA70 (5000 = Lref) for d1 (AH74),
+    // but AA74 (1100 = E of T1) for d3 (AH78). This is a
+    // copy-paste artifact preserved exactly to match workbook.
     const refLength = index === 4 ? rows[0].modulusE : Lref;
     // When refLength is 0 (no longitudinal layer), gamma becomes 0
     if (refLength === 0) return 0;
@@ -270,16 +275,24 @@ export class GammaCalculator {
   }
 
   /**
-   * Excel AJ76: a2 — weighted centroid position with gamma reduction.
+   * a₂ — Weighted centroid position with gamma reduction.
    *
-   * Cell formula (5-layer case):
-   *   = (g1*E1*beff*t1*(t1/2 + t2 + t3/2)
-   *      - g3*E3*beff*t3*(t3/2 + t4 + t5/2))
-   *     / (g1*E1*beff*t1 + g2*E2*beff*t2 + g3*E3*beff*t3)
+   * See docs/technical-documentation.md §8.5.1 for full documentation.
    *
-   * g1: gamma factor for d1 (index 0)
-   * g2: gamma factor for d2 (index 2)
-   * g3: gamma factor for d3 (index 4)
+   * Excel AJ76 cell formula (5-layer case):
+   *   = (g1·E1·b·t1·(t1/2 + t2 + t3/2) - g3·E3·b·t3·(t3/2 + t4 + t5/2))
+   *     / (g1·E1·b·t1 + g2·E2·b·t2 + g3·E3·b·t3)
+   *
+   * The numerator is the first moment of area (weighted by gamma·E).
+   * The denominator is the total axial stiffness (weighted by gamma·E).
+   * The result a₂ locates the neutral axis of the composite section,
+   * accounting for partial composite action via gamma factors.
+   *
+   * CRITICAL: Must be computed BEFORE a₁ and a₃ (Excel forward reference).
+   *
+   * g1 = gamma factor for d1 (index 0)
+   * g2 = gamma factor for d2 (index 2)
+   * g3 = gamma factor for d3 (index 4)
    */
   private static calcA2(
     rows: GammaEffectiveLayer[],
