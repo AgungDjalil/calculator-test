@@ -34,8 +34,6 @@ export class GammaCalculator {
     // Map section property indices to gamma rows based on effective layer count
     // For 5-layer: T1→idx0, T2→idx1, T3→idx2, T4→idx3, T5→idx4
     // For 3-layer: T1→idx0, T2→idx1, T3→idx2 (only first 3 rows used)
-    const effectiveRowsCount = totalLayers;
-
     const rows: Array<{
       label: string;
       sectionIndex: number;
@@ -117,7 +115,7 @@ export class GammaCalculator {
 
     for (let i = 0; i < MAX_GAMMA_ROWS; i++) {
       const row = intermediate[i];
-      const a = this.getDistanceAForRow(i, a1, a2, a3, totalLayers);
+      const a = this.getDistanceAForRow(i, a1, a2, a3);
 
       const kDash = row.gammaFactor;
       const localInertia = a === '-' ? '-' : beff * Math.pow(row.thickness, 3) / 12;
@@ -356,8 +354,7 @@ export class GammaCalculator {
     index: number,
     a1: number | '-',
     a2: number,
-    a3: number | '-',
-    totalLayers: number
+    a3: number | '-'
   ): number | '-' {
     if (index === 1 || index === 3) return '-';
     if (index === 0) return a1;

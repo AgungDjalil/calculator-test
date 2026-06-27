@@ -7,7 +7,7 @@ export class SectionProperties {
 
   static compute(layup: CLTLayupType): SectionProperty[] {
     const result: SectionProperty[] = [];
-    const { layers, effectiveWidth: beff } = layup;
+    const { layers } = layup;
 
     const t = new Array<number>(this.MAX_SLOTS).fill(0);
     const theta = new Array<number>(this.MAX_SLOTS).fill(0);
